@@ -1,7 +1,8 @@
 #!/bin/sh
 # Fake gogdl for tests: plays back recorded gogdl output for two fixture games. It needs the
 # auth file the adapter writes (--auth-config-path) for every command that reaches GOG.
-# A file named gogdl-fail in the working directory makes download, update and repair fail.
+# A file named gogdl-fail in the working directory makes download (after it made the game
+# folder), update and repair fail.
 set -eu
 [ "$1" = --auth-config-path ] || { echo "fake gogdl: no --auth-config-path" >&2; exit 2; }
 auth=$2
@@ -41,9 +42,9 @@ case $cmd in
         base=$(arg path "$@")
         platform=$(arg platform "$@")
         echo "[DOWNLOAD] INFO: Downloading $f" >&2
-        fail
         dir="$base/$f"
         mkdir -p "$dir"
+        fail
         progress
         printf '{"gameId": "%s", "buildId": "56321497218372158", "name": "%s", "playTasks": [{"category": "game", "isPrimary": true, "type": "FileTask", "path": "bin\\\\game.exe", "workingDir": "bin", "arguments": "-fullscreen -lang en"}]}\n' "$id" "$f" > "$dir/goggame-$id.info"
         mkdir -p "$dir/bin"

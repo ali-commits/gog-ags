@@ -198,11 +198,32 @@ fn run_job(a: &mut Adapter, s: &Setup, game: &str, request: Value) -> Vec<Value>
     let action = request["action"].clone();
     let plan = a.ok("store.plan_install", json!({"request": request}));
     assert_eq!(plan["game"], game);
-    let params = json!({"action": action, "location": request["location"],
-        "inputs": {}, "payload": plan["payload"], "device": null});
+    exec_job(
+        a,
+        s,
+        game,
+        &action,
+        &request["location"],
+        &plan["payload"],
+        false,
+    )
+}
+
+/// Runs the worker of a planned job (or its cleanup) as AGS would. Returns the progress lines.
+fn exec_job(
+    a: &mut Adapter,
+    s: &Setup,
+    game: &str,
+    action: &Value,
+    location: &Value,
+    payload: &Value,
+    cleanup: bool,
+) -> Vec<Value> {
+    let params = json!({"action": action, "location": location,
+        "inputs": {}, "payload": payload, "device": null});
     let job = a.ok(
         "job.plan",
-        json!({"job": action, "game": game, "params": params, "cleanup": false, "resume": null}),
+        json!({"job": action, "game": game, "params": params, "cleanup": cleanup, "resume": null}),
     );
     let argv: Vec<String> = serde_json::from_value(job["argv"].clone()).unwrap();
     assert!(Path::new(&argv[0]).starts_with(&s.pkg), "{argv:?}");
@@ -508,6 +529,47 @@ fn a_failed_download_reports_an_error_and_installs_nothing() {
         "{frames:?}"
     );
     assert_eq!(a.game(BASS)["install"], "not_installed");
+}
+
+#[test]
+fn cancelling_a_download_removes_only_a_folder_the_job_created() {
+    let s = setup();
+    let mut a = signed_in(&s);
+    let location = s.root.join("games");
+    let dir = location.join("Beneath a Steel Sky");
+    let request = json!({"request": {"game": BASS, "action": "download", "location": location}});
+    let download = json!("download");
+    // A game folder already there is not downloaded over: import adopts it.
+    fs::create_dir_all(dir.join("saves")).unwrap();
+    let refused = a.call("store.plan_install", request.clone());
+    assert_eq!(refused, Err("already-installed".into()));
+    // One that appears after planning is refused by the job and kept by its cleanup.
+    fs::remove_dir_all(&dir).unwrap();
+    let plan = a.ok("store.plan_install", request.clone());
+    fs::create_dir_all(dir.join("saves")).unwrap();
+    let loc = json!(location);
+    let frames = exec_job(&mut a, &s, BASS, &download, &loc, &plan["payload"], false);
+    assert_eq!(
+        frames.last().unwrap()["error"]["category"],
+        "conflict",
+        "{frames:?}"
+    );
+    exec_job(&mut a, &s, BASS, &download, &loc, &plan["payload"], true);
+    assert!(dir.join("saves").is_dir());
+    // A partial folder the job made is removed by the cleanup, and can be planned again first.
+    fs::remove_dir_all(&dir).unwrap();
+    fs::write(s.data.join("gogdl-fail"), "").unwrap();
+    let frames = exec_job(&mut a, &s, BASS, &download, &loc, &plan["payload"], false);
+    assert_eq!(
+        frames.last().unwrap()["error"]["category"],
+        "temporary",
+        "{frames:?}"
+    );
+    assert!(dir.is_dir());
+    a.ok("store.plan_install", request);
+    exec_job(&mut a, &s, BASS, &download, &loc, &plan["payload"], true);
+    assert!(!dir.exists());
+    assert!(!s.data.join("partial").join(BASS).exists());
 }
 
 #[test]

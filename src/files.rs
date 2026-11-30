@@ -81,6 +81,12 @@ pub fn record(game: &str) -> Option<Value> {
     installed().remove(game)
 }
 
+/// The marker a download job writes before it starts gogdl: its cleanup removes the game
+/// folder only when this is there, so a folder the job did not create is never deleted.
+pub fn partial(game: &str) -> PathBuf {
+    Path::new("partial").join(game)
+}
+
 /// Sets (or with `None` drops) the installed record of `game`.
 pub fn set_record(game: &str, record: Option<Value>) -> Result<(), Fail> {
     let mut all = installed();

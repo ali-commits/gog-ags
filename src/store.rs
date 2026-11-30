@@ -289,6 +289,16 @@ fn plan_install(io: &mut Io, r: &Value) -> Result<Value, Fail> {
             if folder.is_empty() || folder.contains('/') || folder == "." || folder == ".." {
                 return Err(fail("store-failed", "gogdl gave no install folder"));
             }
+            let existing = location.as_ref().map(|l| l.join(folder));
+            if record.is_none()
+                && existing.is_some_and(|d| d.exists())
+                && !files::partial(id).exists()
+            {
+                return Err(fail(
+                    "already-installed",
+                    "The game's folder is already there. Import it instead",
+                ));
+            }
             let target = match &record {
                 Some(rec) => rec["path"]
                     .as_str()

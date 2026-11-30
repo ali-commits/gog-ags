@@ -126,16 +126,27 @@ fn run(spec: &Value, progress: &mut Progress) -> Result<(), Failed> {
             if lang != "*" {
                 args.extend(["--lang", &lang]);
             }
-            gogdl_run(&args, progress)?;
             let dir = location.join(&folder);
-            if folder.is_empty() || !dir.is_dir() {
+            let marker = files::partial(game);
+            if folder.is_empty() {
+                return Err(("internal", "The plan named no game folder".into()));
+            }
+            // A folder this job did not start is not downloaded over, nor removed on cancel.
+            if dir.exists() && !marker.exists() {
+                return Err(("conflict", "A folder of that name is already there".into()));
+            }
+            files::write(&marker, &json!({"path": dir})).map_err(|(_, m)| ("storage", m))?;
+            gogdl_run(&args, progress)?;
+            if !dir.is_dir() {
                 return Err(("internal", "gogdl finished without the game folder".into()));
             }
             save(
                 game,
                 json!({"path": dir, "platform": platform, "lang": lang,
                 "build": payload["build"], "title": payload["title"], "bytes": payload["bytes"]}),
-            )
+            )?;
+            let _ = fs::remove_file(marker);
+            Ok(())
         }
         action @ ("update" | "verify" | "repair") => {
             let (mut record, path) = record_path(game)?;
@@ -198,12 +209,20 @@ fn run(spec: &Value, progress: &mut Progress) -> Result<(), Failed> {
             )
         }
         "cleanup-download" => {
-            // A cancelled download without its data: remove the partial folder only.
-            if let Some(location) =
-                location.filter(|_| !folder.is_empty() && files::record(game).is_none())
-            {
-                let _ = fs::remove_dir_all(location.join(&folder));
+            // A cancelled download without its data: remove only the folder this job started.
+            let marker = files::partial(game);
+            if !marker.exists() || files::record(game).is_some() {
+                return Ok(());
             }
+            if let Some(location) = location.filter(|_| !folder.is_empty()) {
+                match fs::remove_dir_all(location.join(&folder)) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        return Err(("storage", e.to_string()));
+                    }
+                    _ => {}
+                }
+            }
+            let _ = fs::remove_file(marker);
             Ok(())
         }
         a if a.starts_with("cleanup-") => Ok(()),
