@@ -1,0 +1,3 @@
+{"page":1,"totalPages":2,"totalProducts":3,"productsPerPage":2,"products":[
+ {"id":1207658924,"title":"Beneath a Steel Sky","image":"//images-1.gog-statics.com/bass","url":"/game/beneath_a_steel_sky","worksOn":{"Windows":true,"Mac":true,"Linux":true},"category":"Adventure","isGame":true},
+ {"id":1207664643,"title":"Flight of the Amazon Queen","image":"//images-2.gog-statics.com/fotaq","url":"/game/flight_of_the_amazon_queen","worksOn":{"Windows":true,"Mac":true,"Linux":false},"category":"Adventure","isGame":true}]}

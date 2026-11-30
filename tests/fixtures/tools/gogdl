@@ -1,0 +1,74 @@
+#!/bin/sh
+# Fake gogdl for tests: plays back recorded gogdl output for two fixture games. It needs the
+# auth file the adapter writes (--auth-config-path) for every command that reaches GOG.
+# A file named gogdl-fail in the working directory makes download, update and repair fail.
+set -eu
+[ "$1" = --auth-config-path ] || { echo "fake gogdl: no --auth-config-path" >&2; exit 2; }
+auth=$2
+cmd=$3
+id=${4:-}
+shift 4 || true
+arg() { # the value after --$1
+    want=--$1; prev=
+    for a in "$@"; do [ "$prev" = "$want" ] && { printf '%s' "$a"; return; }; prev=$a; done
+}
+authed() {
+    grep -q '"access_token": *"fixture-access"' "$auth" 2>/dev/null || {
+        echo "[AUTH] ERROR: No credentials" >&2; exit 1; }
+}
+folder() {
+    case $id in
+        1207658924) echo "Beneath a Steel Sky" ;;
+        1207664643) echo "Flight of the Amazon Queen" ;;
+        *) echo "[API] ERROR: unknown product $id" >&2; exit 1 ;;
+    esac
+}
+progress() {
+    echo "[PROGRESS] INFO: = Progress: 25.00 1/4, Running for 00:00:01, ETA: 00:00:03" >&2
+    echo "[PROGRESS] INFO: = Downloaded: 0.50 MiB, Written: 0.50 MiB" >&2
+    echo "[PROGRESS] INFO: = Progress: 100.00 4/4, Running for 00:00:02, ETA: 00:00:00" >&2
+}
+fail() { [ -e gogdl-fail ] && { echo "[DOWNLOAD] ERROR: Connection reset" >&2; exit 1; }; return 0; }
+case $cmd in
+    info)
+        authed
+        f=$(folder)
+        printf '{"size": {"*": {"download_size": 104857600, "disk_size": 209715200}, "en-US": {"download_size": 1048576, "disk_size": 2097152}}, "folder": "%s", "buildId": "56321497218372158", "versionName": "1.2", "languages": ["en-US", "fr-FR"], "dlcs": [], "dependencies": []}\n' "$f"
+        ;;
+    download)
+        authed
+        f=$(folder)
+        base=$(arg path "$@")
+        platform=$(arg platform "$@")
+        echo "[DOWNLOAD] INFO: Downloading $f" >&2
+        fail
+        dir="$base/$f"
+        mkdir -p "$dir"
+        progress
+        printf '{"gameId": "%s", "buildId": "56321497218372158", "name": "%s", "playTasks": [{"category": "game", "isPrimary": true, "type": "FileTask", "path": "bin\\\\game.exe", "workingDir": "bin", "arguments": "-fullscreen -lang en"}]}\n' "$id" "$f" > "$dir/goggame-$id.info"
+        mkdir -p "$dir/bin"
+        : > "$dir/bin/game.exe"
+        if [ "$platform" = linux ]; then
+            printf '#!/bin/sh\nexit 0\n' > "$dir/start.sh"
+            chmod 755 "$dir/start.sh"
+        fi
+        ;;
+    update|repair)
+        authed
+        dir=$(arg path "$@")
+        [ -d "$dir" ] || { echo "[$cmd] ERROR: no install at $dir" >&2; exit 1; }
+        fail
+        progress
+        : > "$dir/.$cmd"
+        ;;
+    import)
+        dir=$id
+        info=$(ls "$dir"/goggame-*.info 2>/dev/null | head -n 1)
+        [ -n "$info" ] || { echo '{"error": true}'; exit 1; }
+        app=$(sed -n 's/.*"gameId": "\([0-9]*\)".*/\1/p' "$info")
+        platform=windows
+        [ -e "$dir/start.sh" ] && platform=linux
+        printf '{"appName": "%s", "buildId": "56321497218372158", "title": "", "tasks": [], "installedLanguage": "en-US", "platform": "%s", "versionName": "1.2"}\n' "$app" "$platform"
+        ;;
+    *) echo "fake gogdl: unknown command $cmd" >&2; exit 2 ;;
+esac

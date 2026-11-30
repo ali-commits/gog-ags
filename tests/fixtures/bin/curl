@@ -1,0 +1,28 @@
+#!/bin/sh
+# Fake curl for tests: answers from the recorded GOG replies in ../gog. It reads the request
+# (url and header lines) from its --config on stdin, and fails loudly when a token or code is
+# on its command line. Prints the body, then a newline and the HTTP status (--write-out).
+dir=$(cd "$(dirname "$0")/../gog" && pwd)
+for a in "$@"; do
+    case $a in *fixture-*|*Bearer*) echo "fake curl: a secret is on the command line" >&2; exit 99 ;; esac
+done
+config=$(cat)
+url=$(printf '%s\n' "$config" | sed -n 's/^url = "\(.*\)"$/\1/p')
+auth=$(printf '%s\n' "$config" | sed -n 's/^header = "Authorization: Bearer \(.*\)"$/\1/p')
+reply() { cat "$dir/$1"; printf '\n%s' "$2"; exit 0; }
+case $url in
+    https://auth.gog.com/token\?*grant_type=authorization_code*)
+        case $url in *code=fixture-code\&*|*code=fixture-code) reply token.json 200 ;; esac
+        reply token-error.json 400 ;;
+    https://auth.gog.com/token\?*grant_type=refresh_token*)
+        case $url in *refresh_token=fixture-refresh\&*|*refresh_token=fixture-refresh) reply token.json 200 ;; esac
+        reply token-error.json 400 ;;
+esac
+[ "$auth" = fixture-access ] || reply unauthorized.json 401
+case $url in
+    https://embed.gog.com/userData.json) reply userData.json 200 ;;
+    https://embed.gog.com/account/getFilteredProducts\?mediaType=1\&page=1) reply products-1.json 200 ;;
+    https://embed.gog.com/account/getFilteredProducts\?mediaType=1\&page=2) reply products-2.json 200 ;;
+esac
+echo "fake curl: no recorded reply for $url" >&2
+exit 22

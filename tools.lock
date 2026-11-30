@@ -1,0 +1,5 @@
+# Pinned helper programs, fetched by scripts/fetch-tools.sh at install and refused on a hash
+# mismatch. Columns: tool, arch (uname -m), URL, SHA-256.
+# heroic-gogdl v1.4.0 (published 2026-10-28); digests from GitHub's release metadata.
+gogdl x86_64 https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.0/gogdl_linux_x86_64 2aa2b59c83d3bfbe7b60ead91c6297b263b5d1e6c233a04b7409bafe26738f02
+gogdl aarch64 https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.0/gogdl_linux_arm64 3df71cb07603b5d17fd914c96d17e4b381fad5a5705dc7dd3e3ff7a3856c6cc3
