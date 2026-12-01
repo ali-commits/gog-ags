@@ -400,6 +400,10 @@ fn the_library_lists_owned_games_from_every_page() {
     assert_eq!(bass["platforms"], json!(["linux", "windows"]));
     assert_eq!(bass["platform"], "linux");
     assert_eq!(bass["install"], "not_installed");
+    assert_eq!(
+        bass["ids"],
+        json!([{"scheme": "gog-product", "value": BASS}])
+    );
     assert_eq!(a.game(FOTAQ)["platform"], "windows");
     // Art from GOG's public games API: the box art is the portrait cover, the Galaxy
     // background the hero, else the store background.

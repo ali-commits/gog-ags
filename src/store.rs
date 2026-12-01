@@ -203,7 +203,8 @@ fn platforms(game: &Value) -> Vec<&'static str> {
 fn store_game(game: &Value, record: Option<&Value>) -> Value {
     let offered = platforms(game);
     let mut out = json!({"id": game["id"], "title": game["title"], "artwork": {},
-        "platform": offered[0], "platforms": offered, "install": "not_installed"});
+        "platform": offered[0], "platforms": offered, "install": "not_installed",
+        "ids": [{"scheme": "gog-product", "value": game["id"]}]});
     if let Some(art) = game["art"].as_object() {
         out["artwork"] = json!(art);
     }
