@@ -97,8 +97,8 @@ impl Adapter {
                     "finish_prefix": gog::FINISH_PREFIX,
                     "navigation": {"allowed_origins": ["https://auth.gog.com", "https://login.gog.com",
                         "https://embed.gog.com", "https://www.gog.com"], "public_https": true,
-                        // Sign-in providers GOG's page opens in a pop-up window.
-                        "popup_domains": ["google.com", "facebook.com", "discord.com"]}}))
+                        // GOG's Google, Steam, Discord and Xbox buttons open their pop-up here first.
+                        "popup_domains": ["external-accounts.gog.com"]}}))
             }
             "cancel" => {
                 self.asked = false;

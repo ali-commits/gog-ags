@@ -165,7 +165,7 @@ impl Adapter {
         assert!(page["navigation"]["popup_domains"]
             .as_array()
             .unwrap()
-            .contains(&json!("google.com")));
+            .contains(&json!("external-accounts.gog.com")));
         let done = self.ok(
             "account.sign_in_step",
             json!({"input": {"input": "web_page", "finish_url": FINISH}}),

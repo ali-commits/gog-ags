@@ -30,6 +30,7 @@ program and contains none of its code.
 | `tools.lock` | gogdl v1.4.0 pinned by URL and SHA-256, per arch. |
 | `scripts/fetch-tools.sh` | Downloads the pinned tools and refuses a hash mismatch. |
 | `scripts/stage.sh` | The source build's stage step: adapter, assets and the pinned gogdl. |
+| `assets/` | GOG.com mark from Simple Icons (CC0), drawn white. The mark is a trademark of CD PROJEKT. |
 | `scripts/test-package.sh` | A package tree with the fake gogdl, for tests. |
 | `tests/fixtures/` | A fake curl over GOG replies, a fake gogdl and `contract.json`. |
 
