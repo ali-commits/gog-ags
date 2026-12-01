@@ -1,6 +1,6 @@
 id = "gog"
 name = "GOG"
-version = "0.1.4"
+version = "0.1.5"
 license = "MIT"
 protocol = 3
 roles = ["store"]

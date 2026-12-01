@@ -34,7 +34,7 @@ case $cmd in
     info)
         authed
         f=$(folder)
-        printf '{"size": {"*": {"download_size": 104857600, "disk_size": 209715200}, "en-US": {"download_size": 1048576, "disk_size": 2097152}}, "folder": "%s", "buildId": "56321497218372158", "versionName": "1.2", "languages": ["en-US", "fr-FR"], "dlcs": [], "dependencies": []}\n' "$f"
+        printf '{"size": {"*": {"download_size": 104857600, "disk_size": 209715200}, "en-US": {"download_size": 1048576, "disk_size": 2097152}}, "folder_name": "%s", "buildId": "56321497218372158", "versionName": "1.2", "languages": ["en-US", "fr-FR"], "dlcs": [], "dependencies": []}\n' "$f"
         ;;
     download)
         authed

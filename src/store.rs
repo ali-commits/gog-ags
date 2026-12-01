@@ -309,7 +309,8 @@ fn plan_install(io: &mut Io, r: &Value) -> Result<Value, Fail> {
                 .unwrap_or("*");
             let size = info["size"].get(lang).unwrap_or(&info["size"]["*"]);
             let (download, disk) = (size["download_size"].as_u64(), size["disk_size"].as_u64());
-            let folder = info["folder"].as_str().unwrap_or("");
+            // gogdl names the install folder `folder_name`.
+            let folder = info["folder_name"].as_str().unwrap_or("");
             if folder.is_empty() || folder.contains('/') || folder == "." || folder == ".." {
                 return Err(fail("store-failed", "gogdl gave no install folder"));
             }
