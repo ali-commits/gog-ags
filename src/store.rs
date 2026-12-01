@@ -97,7 +97,8 @@ impl Adapter {
                     "finish_prefix": gog::FINISH_PREFIX,
                     "navigation": {"allowed_origins": ["https://auth.gog.com", "https://login.gog.com",
                         "https://embed.gog.com", "https://www.gog.com"], "public_https": true,
-                        "popup_domains": []}}))
+                        // Sign-in providers GOG's page opens in a pop-up window.
+                        "popup_domains": ["google.com", "facebook.com", "discord.com"]}}))
             }
             "cancel" => {
                 self.asked = false;

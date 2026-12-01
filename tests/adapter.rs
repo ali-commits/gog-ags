@@ -159,10 +159,13 @@ impl Adapter {
     }
 
     fn sign_in(&mut self) {
-        assert_eq!(
-            self.ok("account.sign_in_step", json!({"input": {"input": "start"}}))["step"],
-            "web_page"
-        );
+        let page = self.ok("account.sign_in_step", json!({"input": {"input": "start"}}));
+        assert_eq!(page["step"], "web_page");
+        // Google sign-in opens a pop-up; the app refuses pop-ups to unlisted domains.
+        assert!(page["navigation"]["popup_domains"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("google.com")));
         let done = self.ok(
             "account.sign_in_step",
             json!({"input": {"input": "web_page", "finish_url": FINISH}}),
