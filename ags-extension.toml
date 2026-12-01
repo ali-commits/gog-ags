@@ -1,10 +1,11 @@
 id = "gog"
 name = "GOG"
-version = "0.1.5"
+version = "0.1.6"
 license = "MIT"
 protocol = 3
 roles = ["store"]
 adapter = "bin/ags-gog-adapter"
+games_folder = "GOG"
 
 [assets]
 icon = "assets/icon.png"
