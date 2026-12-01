@@ -163,7 +163,29 @@ fn owned(io: &mut Io, fresh: bool) -> Result<Vec<Value>, Fail> {
     if io.secret("refresh_token")?.is_none() {
         return Ok(Vec::new());
     }
-    let games = gog::owned(&access(io)?)?;
+    let mut games = gog::owned(&access(io)?)?;
+    // Art a game already has is kept; the rest is asked for until the deadline, so a large
+    // library stays inside the sync's time limit and gets the remainder on the next sync.
+    let before: std::collections::HashMap<String, Value> = match files::read(LIBRARY) {
+        Some(Value::Array(old)) => old
+            .into_iter()
+            .filter(|g| g["art"].is_object())
+            .filter_map(|g| Some((g["id"].as_str()?.to_owned(), g["art"].clone())))
+            .collect(),
+        _ => Default::default(),
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    for game in &mut games {
+        let id = game["id"].as_str().unwrap_or("").to_owned();
+        let art = before.get(&id).cloned().or_else(|| {
+            (std::time::Instant::now() < deadline)
+                .then(|| gog::artwork(&id))
+                .flatten()
+        });
+        if let Some(art) = art {
+            game["art"] = art;
+        }
+    }
     files::write(LIBRARY, &json!(games))?;
     Ok(games)
 }
@@ -182,8 +204,8 @@ fn store_game(game: &Value, record: Option<&Value>) -> Value {
     let offered = platforms(game);
     let mut out = json!({"id": game["id"], "title": game["title"], "artwork": {},
         "platform": offered[0], "platforms": offered, "install": "not_installed"});
-    if let Some(image) = game["image"].as_str() {
-        out["artwork"]["cover"] = json!(format!("https:{image}_392.jpg"));
+    if let Some(art) = game["art"].as_object() {
+        out["artwork"] = json!(art);
     }
     if let Some(r) = record {
         out["platform"] = r["platform"].clone();

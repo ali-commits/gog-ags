@@ -53,4 +53,6 @@ AGS_STORE_EXTENSION_REPO=$PWD cargo test -p ags-host --test host_daemon \
 The fixtures are written in the shape of GOG's replies and gogdl's output, not recorded from a
 real session. A first real sign-in, install, launch and uninstall with the owner must confirm:
 the auth file layout gogdl expects, whether `update` and `repair` take the game folder as
-`--path`, `gogdl info` and `import` output fields, and the cover image address.
+`--path`, and `gogdl info` and `import` output fields. The art comes from GOG's public games
+API (`api.gog.com/v2/games/<id>`, no token): `boxArtImage` is the cover, `galaxyBackgroundImage`
+(else `backgroundImage`) the hero, plus `icon` and `logo`. Its fixtures are trimmed real replies.

@@ -18,6 +18,14 @@ case $url in
         case $url in *refresh_token=fixture-refresh\&*|*refresh_token=fixture-refresh) reply token.json 200 ;; esac
         reply token-error.json 400 ;;
 esac
+case $url in
+    https://api.gog.com/v2/games/*)
+        # GOG's public games API: never sent a token.
+        [ -z "$auth" ] || { echo "fake curl: a token went to the public API" >&2; exit 98; }
+        file="games-${url#https://api.gog.com/v2/games/}.json"
+        [ -f "$dir/$file" ] && reply "$file" 200
+        reply unauthorized.json 404 ;;
+esac
 [ "$auth" = fixture-access ] || reply unauthorized.json 401
 case $url in
     https://embed.gog.com/userData.json) reply userData.json 200 ;;

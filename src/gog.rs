@@ -173,6 +173,38 @@ pub fn owned(access: &str) -> Result<Vec<Value>, Fail> {
     }
 }
 
+/// A game's art from GOG's public games API, asked with no token: the box art (portrait),
+/// the Galaxy background else the store background, the icon and the logo. `None` when GOG
+/// could not answer, so the next sync asks again.
+pub fn artwork(id: &str) -> Option<Value> {
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return Some(serde_json::json!({}));
+    }
+    let (status, body) = request(&format!("https://api.gog.com/v2/games/{id}"), None, 15).ok()?;
+    match status {
+        200..=299 => {}
+        404 => return Some(serde_json::json!({})),
+        _ => return None,
+    }
+    let mut art = serde_json::Map::new();
+    for (kind, links) in [
+        ("cover", &["boxArtImage"][..]),
+        ("hero", &["galaxyBackgroundImage", "backgroundImage"]),
+        ("icon", &["icon"]),
+        ("logo", &["logo"]),
+    ] {
+        let url = links.iter().find_map(|link| {
+            body["_links"][link]["href"]
+                .as_str()
+                .filter(|url| url.starts_with("https://"))
+        });
+        if let Some(url) = url {
+            art.insert(kind.into(), url.into());
+        }
+    }
+    Some(Value::Object(art))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -162,10 +162,12 @@ impl Adapter {
         let page = self.ok("account.sign_in_step", json!({"input": {"input": "start"}}));
         assert_eq!(page["step"], "web_page");
         // Google sign-in opens a pop-up; the app refuses pop-ups to unlisted domains.
-        assert!(page["navigation"]["popup_domains"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("external-accounts.gog.com")));
+        assert!(
+            page["navigation"]["popup_domains"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("external-accounts.gog.com"))
+        );
         let done = self.ok(
             "account.sign_in_step",
             json!({"input": {"input": "web_page", "finish_url": FINISH}}),
@@ -399,6 +401,26 @@ fn the_library_lists_owned_games_from_every_page() {
     assert_eq!(bass["platform"], "linux");
     assert_eq!(bass["install"], "not_installed");
     assert_eq!(a.game(FOTAQ)["platform"], "windows");
+    // Art from GOG's public games API: the box art is the portrait cover, the Galaxy
+    // background the hero, else the store background.
+    let gog = "https://images.gog-statics.com/";
+    assert_eq!(
+        bass["artwork"],
+        json!({
+            "cover": format!("{gog}32385c2c39b8715a9ccfb159ed481b55503b96526b00866f75a4af48461615a5.jpg"),
+            "hero": format!("{gog}46d5f76e789d0f335558b4ea79487ef7f1b2864ca67e77e127494882a3571751.jpg"),
+            "icon": format!("{gog}82ecfe17e7c3fa7fe3252664927ba9b0014ca17039d8ec1b46275677ab7a7898.png"),
+            "logo": format!("{gog}def9381ff2a8047fc343f023e3f976a65818f81381e616ac04094595cb1893a0.png"),
+        })
+    );
+    assert_eq!(
+        a.game(FOTAQ)["artwork"],
+        json!({
+            "cover": format!("{gog}dbe8b39edb1a21c095cfa8d2dcb4219236c1a13780e253ef75bbc394392a5369.jpg"),
+            "hero": format!("{gog}7daed504f8a3796f2a033c9884b4530c4bd691dae46e6b97fa2143f5c62ce224.jpg"),
+            "icon": format!("{gog}6ccb096ff339ade9164ce3c833578362e1ef475bdcd9301d31325c80e4209b9c.png"),
+        })
+    );
     a.ok("store.sync", json!({}));
     assert_eq!(a.ok("store.library", json!({}))["games"], games);
 }
